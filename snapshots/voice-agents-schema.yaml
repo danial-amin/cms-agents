@@ -1,0 +1,847 @@
+# =============================================================================
+# Directus Schema Snapshot — Voice Agents CMS
+# =============================================================================
+# Apply with:  npx directus schema apply ./snapshots/voice-agents-schema.yaml
+# Or from Docker:
+#   docker compose exec directus npx directus schema apply /directus/snapshots/voice-agents-schema.yaml
+#
+# This snapshot defines the core collections for managing voice agents,
+# their configurations, prompt templates, conversation logs, and API keys.
+# =============================================================================
+
+version: 1
+
+collections:
+  # ---------------------------------------------------------------------------
+  # voice_agents — Top-level agent definitions
+  # ---------------------------------------------------------------------------
+  - collection: voice_agents
+    meta:
+      collection: voice_agents
+      icon: smart_toy
+      note: "Central registry of all voice agents"
+      sort_field: sort
+      archive_field: status
+      archive_value: archived
+      unarchive_value: draft
+      singleton: false
+      hidden: false
+    fields:
+      - field: id
+        type: uuid
+        schema:
+          is_primary_key: true
+          has_auto_increment: false
+        meta:
+          interface: input
+          special: uuid
+          readonly: true
+          hidden: true
+
+      - field: status
+        type: string
+        schema:
+          default_value: draft
+          is_nullable: false
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: Draft
+                value: draft
+              - text: Active
+                value: active
+              - text: Inactive
+                value: inactive
+              - text: Archived
+                value: archived
+          display: labels
+          width: half
+
+      - field: sort
+        type: integer
+        meta:
+          interface: input
+          hidden: true
+
+      - field: name
+        type: string
+        schema:
+          is_nullable: false
+          max_length: 255
+        meta:
+          interface: input
+          width: half
+          required: true
+          note: "Human-readable name for this agent"
+
+      - field: slug
+        type: string
+        schema:
+          is_nullable: false
+          is_unique: true
+          max_length: 255
+        meta:
+          interface: input
+          width: half
+          required: true
+          note: "URL-safe identifier (e.g. 'customer-support-en')"
+
+      - field: description
+        type: text
+        meta:
+          interface: input-multiline
+          note: "Brief description of what this agent does"
+
+      - field: language
+        type: string
+        schema:
+          default_value: en
+          max_length: 10
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: English
+                value: en
+              - text: Spanish
+                value: es
+              - text: French
+                value: fr
+              - text: German
+                value: de
+              - text: Arabic
+                value: ar
+              - text: Chinese
+                value: zh
+          width: half
+
+      - field: voice_provider
+        type: string
+        schema:
+          max_length: 100
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: ElevenLabs
+                value: elevenlabs
+              - text: Google TTS
+                value: google_tts
+              - text: Amazon Polly
+                value: amazon_polly
+              - text: Azure Speech
+                value: azure_speech
+              - text: OpenAI TTS
+                value: openai_tts
+              - text: Custom
+                value: custom
+          width: half
+          note: "Text-to-speech provider"
+
+      - field: voice_id
+        type: string
+        schema:
+          max_length: 255
+        meta:
+          interface: input
+          width: half
+          note: "Provider-specific voice identifier"
+
+      - field: llm_provider
+        type: string
+        schema:
+          max_length: 100
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: OpenAI
+                value: openai
+              - text: Anthropic
+                value: anthropic
+              - text: Google Gemini
+                value: google_gemini
+              - text: Custom
+                value: custom
+          width: half
+          note: "LLM provider for generating responses"
+
+      - field: llm_model
+        type: string
+        schema:
+          max_length: 100
+        meta:
+          interface: input
+          width: half
+          note: "Model identifier (e.g. gpt-4o, claude-sonnet-4-20250514)"
+
+      - field: agent_config
+        type: json
+        meta:
+          interface: input-code
+          options:
+            language: json
+          note: "Provider-specific configuration (temperature, max_tokens, etc.)"
+
+      - field: user_created
+        type: uuid
+        meta:
+          special: user-created
+          interface: select-dropdown-m2o
+          readonly: true
+          hidden: true
+          width: half
+
+      - field: date_created
+        type: timestamp
+        meta:
+          special: date-created
+          interface: datetime
+          readonly: true
+          hidden: true
+          width: half
+
+      - field: user_updated
+        type: uuid
+        meta:
+          special: user-updated
+          interface: select-dropdown-m2o
+          readonly: true
+          hidden: true
+          width: half
+
+      - field: date_updated
+        type: timestamp
+        meta:
+          special: date-updated
+          interface: datetime
+          readonly: true
+          hidden: true
+          width: half
+
+  # ---------------------------------------------------------------------------
+  # prompt_templates — Reusable prompt templates for agents
+  # ---------------------------------------------------------------------------
+  - collection: prompt_templates
+    meta:
+      collection: prompt_templates
+      icon: description
+      note: "System prompts and prompt templates for voice agents"
+      singleton: false
+      hidden: false
+    fields:
+      - field: id
+        type: uuid
+        schema:
+          is_primary_key: true
+          has_auto_increment: false
+        meta:
+          interface: input
+          special: uuid
+          readonly: true
+          hidden: true
+
+      - field: status
+        type: string
+        schema:
+          default_value: draft
+          is_nullable: false
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: Draft
+                value: draft
+              - text: Published
+                value: published
+              - text: Archived
+                value: archived
+          display: labels
+          width: half
+
+      - field: name
+        type: string
+        schema:
+          is_nullable: false
+          max_length: 255
+        meta:
+          interface: input
+          required: true
+          note: "Template name for internal reference"
+
+      - field: type
+        type: string
+        schema:
+          is_nullable: false
+          max_length: 50
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: System Prompt
+                value: system
+              - text: Greeting
+                value: greeting
+              - text: Fallback
+                value: fallback
+              - text: Escalation
+                value: escalation
+              - text: Closing
+                value: closing
+          required: true
+          width: half
+
+      - field: content
+        type: text
+        schema:
+          is_nullable: false
+        meta:
+          interface: input-rich-text-md
+          note: "Prompt content. Use {{variable}} for dynamic values."
+
+      - field: variables
+        type: json
+        meta:
+          interface: input-code
+          options:
+            language: json
+          note: "JSON array of variable names used in the template"
+
+      - field: agent_id
+        type: uuid
+        schema:
+          foreign_key_table: voice_agents
+          foreign_key_column: id
+        meta:
+          interface: select-dropdown-m2o
+          special: m2o
+          note: "Voice agent this template belongs to"
+
+      - field: user_created
+        type: uuid
+        meta:
+          special: user-created
+          interface: select-dropdown-m2o
+          readonly: true
+          hidden: true
+
+      - field: date_created
+        type: timestamp
+        meta:
+          special: date-created
+          interface: datetime
+          readonly: true
+          hidden: true
+
+  # ---------------------------------------------------------------------------
+  # agent_channels — Deployment channels per agent (phone, web, etc.)
+  # ---------------------------------------------------------------------------
+  - collection: agent_channels
+    meta:
+      collection: agent_channels
+      icon: settings_phone
+      note: "Channels where agents are deployed (phone, webchat, API)"
+      singleton: false
+      hidden: false
+    fields:
+      - field: id
+        type: uuid
+        schema:
+          is_primary_key: true
+          has_auto_increment: false
+        meta:
+          interface: input
+          special: uuid
+          readonly: true
+          hidden: true
+
+      - field: status
+        type: string
+        schema:
+          default_value: active
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: Active
+                value: active
+              - text: Inactive
+                value: inactive
+          display: labels
+          width: half
+
+      - field: agent_id
+        type: uuid
+        schema:
+          is_nullable: false
+          foreign_key_table: voice_agents
+          foreign_key_column: id
+        meta:
+          interface: select-dropdown-m2o
+          special: m2o
+          required: true
+
+      - field: channel_type
+        type: string
+        schema:
+          is_nullable: false
+          max_length: 50
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: Phone (Twilio)
+                value: phone_twilio
+              - text: Phone (Vonage)
+                value: phone_vonage
+              - text: Web Chat
+                value: webchat
+              - text: REST API
+                value: api
+              - text: WebSocket
+                value: websocket
+          required: true
+          width: half
+
+      - field: channel_config
+        type: json
+        meta:
+          interface: input-code
+          options:
+            language: json
+          note: "Channel-specific settings (phone number, webhook URL, etc.)"
+
+      - field: date_created
+        type: timestamp
+        meta:
+          special: date-created
+          interface: datetime
+          readonly: true
+          hidden: true
+
+  # ---------------------------------------------------------------------------
+  # conversation_logs — Log of voice conversations
+  # ---------------------------------------------------------------------------
+  - collection: conversation_logs
+    meta:
+      collection: conversation_logs
+      icon: forum
+      note: "Logs of conversations handled by voice agents"
+      singleton: false
+      hidden: false
+    fields:
+      - field: id
+        type: uuid
+        schema:
+          is_primary_key: true
+          has_auto_increment: false
+        meta:
+          interface: input
+          special: uuid
+          readonly: true
+          hidden: true
+
+      - field: agent_id
+        type: uuid
+        schema:
+          is_nullable: false
+          foreign_key_table: voice_agents
+          foreign_key_column: id
+        meta:
+          interface: select-dropdown-m2o
+          special: m2o
+          required: true
+          width: half
+
+      - field: channel_id
+        type: uuid
+        schema:
+          foreign_key_table: agent_channels
+          foreign_key_column: id
+        meta:
+          interface: select-dropdown-m2o
+          special: m2o
+          width: half
+
+      - field: session_id
+        type: string
+        schema:
+          is_nullable: false
+          max_length: 255
+        meta:
+          interface: input
+          readonly: true
+          note: "Unique session identifier from the telephony/chat provider"
+
+      - field: caller_id
+        type: string
+        schema:
+          max_length: 255
+        meta:
+          interface: input
+          readonly: true
+          width: half
+          note: "Caller phone number or user identifier"
+
+      - field: direction
+        type: string
+        schema:
+          max_length: 20
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: Inbound
+                value: inbound
+              - text: Outbound
+                value: outbound
+          width: half
+
+      - field: started_at
+        type: timestamp
+        schema:
+          is_nullable: false
+        meta:
+          interface: datetime
+          readonly: true
+          width: half
+
+      - field: ended_at
+        type: timestamp
+        meta:
+          interface: datetime
+          readonly: true
+          width: half
+
+      - field: duration_seconds
+        type: integer
+        meta:
+          interface: input
+          readonly: true
+          width: half
+
+      - field: status
+        type: string
+        schema:
+          default_value: in_progress
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: In Progress
+                value: in_progress
+              - text: Completed
+                value: completed
+              - text: Escalated
+                value: escalated
+              - text: Failed
+                value: failed
+          display: labels
+          width: half
+
+      - field: transcript
+        type: json
+        meta:
+          interface: input-code
+          options:
+            language: json
+          note: "Array of {role, content, timestamp} message objects"
+
+      - field: summary
+        type: text
+        meta:
+          interface: input-multiline
+          note: "AI-generated summary of the conversation"
+
+      - field: metadata
+        type: json
+        meta:
+          interface: input-code
+          options:
+            language: json
+          note: "Additional metadata (sentiment, intent, tags, etc.)"
+
+      - field: date_created
+        type: timestamp
+        meta:
+          special: date-created
+          interface: datetime
+          readonly: true
+          hidden: true
+
+  # ---------------------------------------------------------------------------
+  # api_keys — API keys for external integrations
+  # ---------------------------------------------------------------------------
+  - collection: api_keys
+    meta:
+      collection: api_keys
+      icon: vpn_key
+      note: "API keys for provider integrations (TTS, LLM, telephony)"
+      singleton: false
+      hidden: false
+    fields:
+      - field: id
+        type: uuid
+        schema:
+          is_primary_key: true
+          has_auto_increment: false
+        meta:
+          interface: input
+          special: uuid
+          readonly: true
+          hidden: true
+
+      - field: name
+        type: string
+        schema:
+          is_nullable: false
+          max_length: 255
+        meta:
+          interface: input
+          required: true
+          note: "Descriptive name (e.g. 'Production ElevenLabs Key')"
+
+      - field: provider
+        type: string
+        schema:
+          is_nullable: false
+          max_length: 100
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: ElevenLabs
+                value: elevenlabs
+              - text: OpenAI
+                value: openai
+              - text: Anthropic
+                value: anthropic
+              - text: Google
+                value: google
+              - text: Azure
+                value: azure
+              - text: Twilio
+                value: twilio
+              - text: Vonage
+                value: vonage
+              - text: Custom
+                value: custom
+          required: true
+          width: half
+
+      - field: environment
+        type: string
+        schema:
+          default_value: development
+          max_length: 50
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: Development
+                value: development
+              - text: Staging
+                value: staging
+              - text: Production
+                value: production
+          width: half
+
+      - field: key_value
+        type: text
+        schema:
+          is_nullable: false
+        meta:
+          interface: input
+          note: "The API key or secret value"
+          options:
+            masked: true
+
+      - field: is_active
+        type: boolean
+        schema:
+          default_value: true
+        meta:
+          interface: boolean
+          width: half
+
+      - field: expires_at
+        type: timestamp
+        meta:
+          interface: datetime
+          width: half
+          note: "Optional expiration date"
+
+      - field: user_created
+        type: uuid
+        meta:
+          special: user-created
+          interface: select-dropdown-m2o
+          readonly: true
+          hidden: true
+
+      - field: date_created
+        type: timestamp
+        meta:
+          special: date-created
+          interface: datetime
+          readonly: true
+          hidden: true
+
+  # ---------------------------------------------------------------------------
+  # knowledge_bases — Documents/FAQs agents can reference
+  # ---------------------------------------------------------------------------
+  - collection: knowledge_bases
+    meta:
+      collection: knowledge_bases
+      icon: menu_book
+      note: "Knowledge base content that agents can reference during conversations"
+      singleton: false
+      hidden: false
+    fields:
+      - field: id
+        type: uuid
+        schema:
+          is_primary_key: true
+          has_auto_increment: false
+        meta:
+          interface: input
+          special: uuid
+          readonly: true
+          hidden: true
+
+      - field: status
+        type: string
+        schema:
+          default_value: draft
+        meta:
+          interface: select-dropdown
+          options:
+            choices:
+              - text: Draft
+                value: draft
+              - text: Published
+                value: published
+              - text: Archived
+                value: archived
+          display: labels
+          width: half
+
+      - field: title
+        type: string
+        schema:
+          is_nullable: false
+          max_length: 255
+        meta:
+          interface: input
+          required: true
+
+      - field: category
+        type: string
+        schema:
+          max_length: 100
+        meta:
+          interface: input
+          width: half
+
+      - field: content
+        type: text
+        schema:
+          is_nullable: false
+        meta:
+          interface: input-rich-text-md
+          note: "Knowledge base article content in Markdown"
+
+      - field: tags
+        type: json
+        meta:
+          interface: tags
+          note: "Tags for categorisation and retrieval"
+
+      - field: agent_id
+        type: uuid
+        schema:
+          foreign_key_table: voice_agents
+          foreign_key_column: id
+        meta:
+          interface: select-dropdown-m2o
+          special: m2o
+          note: "Specific agent, or leave empty for global knowledge"
+
+      - field: user_created
+        type: uuid
+        meta:
+          special: user-created
+          interface: select-dropdown-m2o
+          readonly: true
+          hidden: true
+
+      - field: date_created
+        type: timestamp
+        meta:
+          special: date-created
+          interface: datetime
+          readonly: true
+          hidden: true
+
+      - field: user_updated
+        type: uuid
+        meta:
+          special: user-updated
+          interface: select-dropdown-m2o
+          readonly: true
+          hidden: true
+
+      - field: date_updated
+        type: timestamp
+        meta:
+          special: date-updated
+          interface: datetime
+          readonly: true
+          hidden: true
+
+relations:
+  - collection: prompt_templates
+    field: agent_id
+    related_collection: voice_agents
+    meta:
+      one_field: prompts
+      one_deselect_action: nullify
+    schema:
+      on_delete: SET NULL
+
+  - collection: agent_channels
+    field: agent_id
+    related_collection: voice_agents
+    meta:
+      one_field: channels
+      one_deselect_action: nullify
+    schema:
+      on_delete: CASCADE
+
+  - collection: conversation_logs
+    field: agent_id
+    related_collection: voice_agents
+    meta:
+      one_field: conversations
+      one_deselect_action: nullify
+    schema:
+      on_delete: SET NULL
+
+  - collection: conversation_logs
+    field: channel_id
+    related_collection: agent_channels
+    meta:
+      one_field: conversations
+      one_deselect_action: nullify
+    schema:
+      on_delete: SET NULL
+
+  - collection: knowledge_bases
+    field: agent_id
+    related_collection: voice_agents
+    meta:
+      one_field: knowledge_articles
+      one_deselect_action: nullify
+    schema:
+      on_delete: SET NULL

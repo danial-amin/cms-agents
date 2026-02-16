@@ -1,0 +1,27 @@
+# Environment
+.env
+
+# Directus uploads (use volumes in production)
+uploads/*
+!uploads/.gitkeep
+
+# Node
+node_modules/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Docker volumes (local data)
+postgres_data/
+redis_data/
